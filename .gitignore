@@ -1,0 +1,47 @@
+# ---------- 密钥与本地配置 ----------
+.env
+.env.bak
+.env.local
+
+# ---------- Python 虚拟环境 ----------
+venv/
+.venv/
+env/
+ENV/
+
+# ---------- Python 缓存 ----------
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ---------- 打包产物 ----------
+build/
+dist/
+*.egg-info/
+
+# ---------- 编辑器 ----------
+.vscode/
+.idea/
+
+# ---------- 操作系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 运行期数据（可重新生成，不进仓库） ----------
+data/sessions/
+data/uploads/
+data/current_session.json
+
+# ---------- 本地向量库（预留） ----------
+data/vector_db/
+
+# ---------- Gradio 运行期残留 ----------
+.gradio/
+flagged/
+
+# ---------- 备份与临时文件 ----------
+*.bak
+*.orig
+*.log
+*.tmp

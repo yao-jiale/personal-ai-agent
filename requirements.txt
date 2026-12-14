@@ -1,0 +1,18 @@
+# Personal AI Agent 运行依赖
+# 安装：python -m pip install -r requirements.txt
+
+# 环境变量与模型调用
+python-dotenv>=1.0.0
+openai>=1.30.0
+
+# 网页界面
+# 已核对：PyPI 上存在 6.31.0，requires_python >=3.10
+gradio==6.31.0
+
+# agent/knowledge_base.py：TF-IDF 检索
+scikit-learn>=1.3.0
+numpy>=1.24.0
+
+# agent/image_handler.py：图片校验
+# 注意：gradio 6.31.0 要求 pillow<13，所以这里留上界
+pillow>=10.0,<13
