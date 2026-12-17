@@ -7,6 +7,7 @@ from pathlib import Path
 from agent.api_client import APIClient
 from agent.memory import ConversationMemory
 from agent.knowledge_base import PrivateKnowledgeBase
+from agent.vector_db import VectorDatabase
 from agent.prompts import build_system_prompt
 
 from agent.input_parser import (
@@ -40,6 +41,71 @@ from agent.url_loader import (
 client = APIClient()
 memory = ConversationMemory()
 knowledge_base = PrivateKnowledgeBase()
+
+# 本地私有向量数据库（懒加载：第一次检索时才建库 / 读盘）
+vector_db = None
+vector_db_failed = False
+
+
+def get_vector_db():
+    """获取向量数据库；首次调用时若库为空会自动从知识库建库。
+
+    任何失败都只返回 None，绝不影响主程序启动和原有 TF-IDF 检索。
+    """
+
+    global vector_db
+    global vector_db_failed
+
+    if vector_db_failed:
+
+        return None
+
+    if vector_db is None:
+
+        try:
+
+            vector_db = VectorDatabase()
+
+            if vector_db.count() == 0:
+
+                vector_db.build_from_knowledge()
+
+        except Exception as error:
+
+            print(
+                "向量数据库初始化失败（已回退 TF-IDF 知识库）：",
+                error
+            )
+
+            vector_db = None
+            vector_db_failed = True
+
+            return None
+
+    return vector_db
+
+
+def build_vector_db_status():
+    """给网页记忆状态栏用的一行向量库说明。"""
+
+    try:
+
+        db = get_vector_db()
+
+        if db is None:
+
+            return "- 向量数据库：未启用（回退 TF-IDF 知识库）"
+
+        return (
+            f"- 向量数据库：已加载 {db.count()} 条向量"
+            f"（{db.embedder.name}，{db.dim} 维）"
+        )
+
+    except Exception as error:
+
+        print("读取向量数据库状态失败：", error)
+
+        return "- 向量数据库：状态读取失败"
 
 
 # ==========================================
@@ -76,7 +142,8 @@ def build_memory_status():
         f"- 已保存对话：{total_exchanges} 轮\n"
         f"- 近期上下文：{recent_exchanges} 轮\n"
         f"- 长期摘要：{summary_status}\n"
-        f"- 已摘要历史：{summarized_exchanges} 轮"
+        f"- 已摘要历史：{summarized_exchanges} 轮\n"
+        + build_vector_db_status()
     )
 
 
@@ -592,6 +659,31 @@ def retrieve_private_knowledge(user_message):
 
         return ""
 
+    # 第一优先：本地私有向量数据库（语义相似度检索）
+    try:
+
+        db = get_vector_db()
+
+        if db is not None:
+
+            vector_context = db.build_context(
+                query=user_message,
+                top_k=3,
+                min_score=0.05
+            )
+
+            if vector_context:
+
+                return vector_context
+
+    except Exception as error:
+
+        print(
+            "向量数据库检索失败（回退 TF-IDF 知识库）：",
+            error
+        )
+
+    # 回退：原有 TF-IDF 知识库（保证功能永远可用）
     try:
 
         return knowledge_base.build_context(

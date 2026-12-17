@@ -83,3 +83,22 @@ MODEL	是	模型名，如 intern-s2
 API_TIMEOUT	否	单次请求超时秒数，默认 600；生成长文本需要这个量级
 .env 已在 .gitignore 中，不要提交。 知识库文件不能用环境变量指定：当前版本固定读 data/knowledge/encyclopedia.txt，换名字要改 app.py 一行（见第 5 节）。
 
+5. 私有向量数据库（新增）
+
+agent/vector_db.py 是一个纯标准库的简化向量数据库，一个 JSON 文件就是整张表：
+
+文件：data/vector_db/vectors.json（本地生成，已在 .gitignore 里，不进仓库）
+每条记录：chunk_id（主键）、text（原文片段）、vector（256 维语义向量）、metadata
+后端：默认 HashingEmbedder（字符 2~4-gram 哈希 + L2 归一化，离线、零依赖）
+预留接口：EmbeddingBackend / APIModelEmbedder，以后可换成模型服务的 embeddings
+校验：embedder 名字不一致时旧库自动视为空，需要重建（避免不同向量混用）
+
+常用命令：
+
+python agent/vector_db.py               # 自测：没有库就自动建库，打印状态和检索结果
+python agent/vector_db.py --rebuild     # 强制从知识库重建整张向量表
+
+启动 app.py 时：检索会优先走向量数据库（语义相似度），
+失败或没有命中时自动回退原有的 TF-IDF 知识库（agent/knowledge_base.py），
+所以两个后端可以互相兜底，原有功能不受影响。
+

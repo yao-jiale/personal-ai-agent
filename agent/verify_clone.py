@@ -27,7 +27,16 @@ import sys
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parent
+_HERE = Path(__file__).resolve().parent
+
+# 本脚本放在 agent/ 下时，项目根目录是上一级；放在根目录时就是当前目录。
+if (_HERE / "agent").is_dir():
+
+    ROOT = _HERE
+
+else:
+
+    ROOT = _HERE.parent
 
 # 模块名 -> pip 包名
 REQUIRED_MODULES = [
@@ -48,6 +57,7 @@ REQUIRED_FILES = [
     "agent/api_client.py",
     "agent/memory.py",
     "agent/knowledge_base.py",
+    "agent/vector_db.py",
     "agent/prompts.py",
     "agent/input_parser.py",
     "agent/task_router.py",
@@ -339,6 +349,25 @@ def check_knowledge():
         note("把知识库文件改名为 encyclopedia.txt，或按 README 第 5 节改 app.py 一行")
 
 
+def check_vector_db():
+
+    module_path = ROOT / "agent" / "vector_db.py"
+
+    if not module_path.is_file():
+        add("FAIL", "缺少向量数据库模块 agent/vector_db.py")
+        return
+
+    add("OK", "向量数据库模块存在：agent/vector_db.py")
+
+    db_file = ROOT / "data" / "vector_db" / "vectors.json"
+
+    if db_file.is_file():
+        add("OK", "本地向量数据库文件已存在：data/vector_db/vectors.json")
+    else:
+        add("WARN", "还没有 data/vector_db/vectors.json")
+        note("首次启动 app.py 时会自动从知识库建库；也可以先跑：python agent/vector_db.py --rebuild")
+
+
 # ==========================================
 # 8. 运行期目录
 # ==========================================
@@ -417,6 +446,7 @@ def main(argv):
     check_env()
     check_background()
     check_knowledge()
+    check_vector_db()
     check_runtime_dirs()
 
     if deep:
