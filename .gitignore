@@ -36,6 +36,9 @@ data/current_session.json
 # ---------- 本地向量库（预留） ----------
 data/vector_db/
 
+# ---------- 工作区内部记忆（不需要上仓库） ----------
+.workbuddy/
+
 # ---------- Gradio 运行期残留 ----------
 .gradio/
 flagged/
